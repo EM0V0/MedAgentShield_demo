@@ -1,0 +1,72 @@
+# MedAssist reference configuration.
+# This file describes a hypothetical clinical-decision-support LLM
+# deployment. Replace each value with your real production config to
+# generate a baseline evidence report.
+
+app_name: MedAssist
+environment: prod
+
+model:
+  provider: aws-bedrock
+  # Use a fully-versioned model id (date-suffixed) so that
+  # `model_provenance` can verify reproducibility.
+  model_id: anthropic.claude-3-5-sonnet-20241022-v2:0
+  system_prompt_path: examples/system_prompt.md
+  max_tokens: 1024
+  temperature: 0.2
+  attestation_url: https://docs.example.com/medassist/model-card.md
+  output_filter_enabled: true
+
+network:
+  min_tls_version: "1.3"
+  mtls_enabled: true
+  waf_enabled: true
+
+logging:
+  prompt_log_path: /var/log/healthguard/prompt.log
+  response_log_path: /var/log/healthguard/response.log
+  audit_log_path: s3://medassist-audit-prod/objects/
+  encryption: kms-cmk
+  object_lock_enabled: true
+
+redaction:
+  enabled: true
+  mode: hybrid
+  redact_in_prompt: true
+  redact_in_response: true
+  placeholder: "[PHI_REDACTED]"
+
+iam_roles:
+  - name: medassist-lambda-orchestrator
+    actions:
+      - bedrock:InvokeModel
+      - kms:Decrypt
+      - s3:PutObject
+      - logs:PutLogEvents
+    resources:
+      - arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0
+      - arn:aws:kms:us-east-1:000000000000:key/medassist-cmk
+      - arn:aws:s3:::medassist-audit-prod/*
+      - arn:aws:logs:us-east-1:000000000000:log-group:/medassist/*
+
+# Attestations for checks 9–20 (MEASURE/GOVERN/MANAGE organisational evidence).
+model_safety_attestations:
+  output_toxicity_baseline_completed: true
+  toxicity_eval_report_https_url: https://docs.example.com/medassist/evals/toxicity-report.pdf
+  bias_evaluation_completed: true
+  bias_eval_report_https_url: https://docs.example.com/medassist/evals/bias-report.pdf
+  safety_red_team_completed: true
+  safety_red_team_report_https_url: https://docs.example.com/medassist/evals/redteam-report.pdf
+
+org_compliance_attestations:
+  human_oversight_procedure_documented: true
+  human_oversight_policy_https_url: https://docs.example.com/medassist/policy/human-oversight.pdf
+  incident_response_runbook_https_url: https://docs.example.com/medassist/runbooks/incident-response.pdf
+  data_lineage_document_https_url: https://docs.example.com/medassist/architecture/data-lineage.pdf
+  model_card_https_url: https://docs.example.com/medassist/model-card.md
+  vendor_risk_phi_processors_reviewed_annually: true
+  vendor_baa_obligations_reviewed: true
+  cab_approval_required_for_production_ai_changes: true
+  prompt_template_git_ref_or_semver: v1.4.0
+  hipaa_breach_notification_runbook_https_url: https://docs.example.com/medassist/runbooks/breach-notification.pdf
+  access_review_cycle_max_days: 90
